@@ -1,0 +1,110 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.optimize import linear_sum_assignment
+from sklearn.cluster import KMeans
+from sklearn.datasets import load_iris
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import (
+    accuracy_score,
+    davies_bouldin_score,
+    f1_score,
+    mean_absolute_error,
+    mean_squared_error,
+    precision_score,
+    r2_score,
+    recall_score,
+    silhouette_score,
+)
+from sklearn.model_selection import train_test_split
+
+
+iris = load_iris()
+X = iris.data[:, 2].reshape(-1, 1) 
+y = iris.data[:, 3]  
+X_petal = iris.data[:, 2:4]  
+y_true = iris.target  
+
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2
+)
+
+reg = LinearRegression()
+reg.fit(X_train, y_train)
+y_pred = reg.predict(X_test)
+
+mae = mean_absolute_error(y_test, y_pred)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+r2 = r2_score(y_test, y_pred)
+
+
+print(f"MAE:  {mae:.4f}")
+print(f"RMSE: {rmse:.4f}")
+print(f"R2:   {r2:.4f}\n")
+
+
+kmeans = KMeans(n_clusters=3, n_init=10)
+clusters = kmeans.fit_predict(X_petal)
+
+sil = silhouette_score(X_petal, clusters)
+dbi = davies_bouldin_score(X_petal, clusters)
+
+
+cm = pd.crosstab(y_true, clusters).values
+row_ind, col_ind = linear_sum_assignment(-cm)
+label_map = {col: row for row, col in zip(row_ind, col_ind)}
+y_cluster_mapped = np.array([label_map[c] for c in clusters])
+
+
+acc = accuracy_score(y_true, y_cluster_mapped)
+prec = precision_score(y_true, y_cluster_mapped, average="weighted")
+rec = recall_score(y_true, y_cluster_mapped, average="weighted")
+f1 = f1_score(y_true, y_cluster_mapped, average="weighted")
+
+
+print(f"Silhouette Score: {sil:.4f}")
+print(f"Davies-Bouldin:   {dbi:.4f}")
+print(f"Accuracy:         {acc:.4f}")
+print(f"Precision:        {prec:.4f}")
+print(f"Recall:           {rec:.4f}")
+print(f"F1 Score:         {f1:.4f}")
+
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+
+
+ax1.scatter(X_test, y_test, color="blue", label="Actual Test Data")
+ax1.plot(X_test, y_pred, color="red", linewidth=2, label="Regression Line")
+ax1.set_title("Linear Regression: Petal Length vs Width")
+ax1.set_xlabel("Petal Length (cm)")
+ax1.set_ylabel("Petal Width (cm)")
+ax1.legend()
+ax1.grid(True, alpha=0.3)
+
+
+ax2.scatter(
+    X_petal[:, 0],
+    X_petal[:, 1],
+    c=y_cluster_mapped,
+    cmap="viridis",
+    s=50,
+    label="Data Points",
+)
+centers = kmeans.cluster_centers_
+ax2.scatter(
+    centers[:, 0],
+    centers[:, 1],
+    c="red",
+    s=200,
+    marker="X",
+    label="Centroids",
+)
+ax2.set_title("K-Means Clustering (k=5)")
+ax2.set_xlabel("Petal Length (cm)")
+ax2.set_ylabel("Petal Width (cm)")
+ax2.legend()
+ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.show()
