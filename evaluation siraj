@@ -1,1 +1,130 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+
+X = iris.data       
+y = iris.target
+feature_names = iris.feature_names
+target_names = iris.target_names  
+df = pd.DataFrame(X, columns=feature_names)
+
+df['species'] = [target_names[i] for i in y]
+
+display(df.head()) 
+X_petal = df[['petal length (cm)']]
+y_petal = df['petal width (cm)']
+
+lr = LinearRegression()
+lr.fit(X_petal, y_petal)
+
+print(f"inter {lr.intercept_}")
+print(f"slope {lr.coef_[0]}")
+
+rmse = np.sqrt(np.mean((y_petal - lr.predict(X_petal))**2))
+print(f"RMSE: {rmse:.2f}")
+mse = np.mean((y_petal - lr.predict(X_petal))**2)
+print(f"MSE: {mse:.2f}")
+r2 = lr.score(X_petal, y_petal)
+print(f"R-squared: {r2:.2f}")
+
+
+plt.figure(figsize=(8, 6))
+plt.scatter(X_petal, y_petal, color='blue', alpha=0.7, label='petal')
+
+X_range = np.linspace(X_petal.min(), X_petal.max(), 100).reshape(-1, 1)
+
+y_pred = lr.predict(X_range)
+
+plt.plot(X_range, y_pred, color='red', linewidth=2, label=f'y = {lr.coef_[0]:.2f}x + {lr.intercept_:.2f})')
+plt.title('petal length vs petal width')
+plt.xlabel('petal length')
+plt.ylabel('petal width')
+
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.5)
+plt.show()
+
+
+
+
+
+
+
+
+
+
+
+
+
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, davies_bouldin_score
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+
+X = iris.data       
+y = iris.target
+feature_names = iris.feature_names
+target_names = iris.target_names  
+df = pd.DataFrame(X, columns=feature_names)
+
+df['species'] = [target_names[i] for i in y]
+
+
+X_cluster = df[['petal length (cm)','petal width (cm)']]
+
+results = []
+for k_val in range(2, 6):
+    km = KMeans(n_clusters=k_val, init='k-means++', n_init=5, random_state=42)
+    labels = km.fit_predict(X_cluster)
+    
+    silhouette = silhouette_score(X_cluster, labels)
+    dbi = davies_bouldin_score(X_cluster, labels)
+    
+    results.append({
+        'k': k_val,
+        'silhouette ': silhouette,
+        'DBI': dbi
+    })
+
+eval_df = pd.DataFrame(results)
+display(eval_df)
+
+
+
+
+
+
+
+
+
+
+
+
+
+from sklearn import metrics
+
+actual_urgent = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]
+sent_to_urgent = [1, 1, 1, 0, 0, 1, 0, 0, 0, 0]
+
+matrix = metrics.confusion_matrix(actual_urgent, sent_to_urgent, labels=[1, 0])
+(tp, fn), (fp, tn) = matrix
+
+
+accurancy = (tp + tn) / len(actual_urgent)
+precission = tp / (tp + fp) if (tp + fp) > 0 else 0
+recall = tp / (tp + fn) if (tp + fn) > 0 else 0
+f1_score = 2 * (precission * recall) / (precission + recall) if (precission + recall) > 0 else 0
+
+display(confusion_df)
+print(f"accurancy  {accurancy:.4f}")
+print(f"precission {precission:.4f}")
+print(f"recall    {recall:.4f}")
+print(f"f1 {f1_score:.4f}")
+
+
 
